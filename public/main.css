@@ -36,6 +36,23 @@ select:hover {
 	background-image: linear-gradient(#eee,#ccc);
 }
 
+.custom-tag {
+	display: block;
+	margin: 10px auto 0;
+	border: 1px solid #ccc;
+	background-image: linear-gradient(#fff,#eee);
+	width: 280px;
+	font-size: 20px;
+	padding: 4px 8px;
+	box-sizing: border-box;
+}
+
+.custom-tag:hover,
+.custom-tag:focus {
+	background-image: linear-gradient(#eee,#ccc);
+	outline: none;
+}
+
 hr {
 	border: none;
 	background-color: #fff;

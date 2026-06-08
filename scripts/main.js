@@ -1,6 +1,6 @@
 const START_YEAR = 2007;
 const MIN_YEAR = 2008;
-const MAX_YEAR = 2025;
+const MAX_YEAR = 2026;
 const API_ENDPOINT = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search";
 const VIEW_COUNTER_MIN = 10000;
 const MIN_DATE = new Date(MIN_YEAR, 0, 1);
@@ -13,6 +13,7 @@ const dom = {
   prevDay: document.getElementById("prev-day"),
   nextDay: document.getElementById("next-day"),
   tagSelect: document.getElementById("tag-select"),
+  customTag: document.getElementById("custom-tag"),
   results: document.getElementById("results"),
   message: document.getElementById("message"),
 };
@@ -230,6 +231,10 @@ function calculateAdjacentDate(date, offset) {
   return clampDate(next);
 }
 
+function isPresetTag(tag) {
+  return Array.from(dom.tagSelect.options).some((option) => option.value === tag);
+}
+
 function updateLabels(state) {
   dom.dateLabel.textContent = formatLabelDate(state.date);
   dom.tagLabel.textContent = state.tag ? `表示中：${state.tag}` : "表示中：タグ検索なし";
@@ -238,8 +243,31 @@ function updateLabels(state) {
   const matchingOption = tagOptions.find((option) => option.value === state.tag);
   if (matchingOption) {
     matchingOption.selected = true;
+    dom.customTag.value = "";
+  } else if (state.tag) {
+    dom.tagSelect.value = "";
+    dom.customTag.value = state.tag;
   } else {
-    dom.tagSelect.value = state.tag ? state.tag : "";
+    dom.tagSelect.value = "";
+    dom.customTag.value = "";
+  }
+}
+
+function applyCustomTag(state) {
+  const value = dom.customTag.value.trim();
+  if (value) {
+    if (value === state.tag) {
+      return;
+    }
+    state.tag = value;
+    dom.tagSelect.value = isPresetTag(value) ? value : "";
+    refresh(state);
+    return;
+  }
+  if (state.tag && !isPresetTag(state.tag)) {
+    state.tag = "";
+    dom.tagSelect.value = "";
+    refresh(state);
   }
 }
 
@@ -284,7 +312,19 @@ function init() {
       return;
     }
     state.tag = value;
+    dom.customTag.value = "";
     refresh(state);
+  });
+
+  dom.customTag.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      applyCustomTag(state);
+    }
+  });
+
+  dom.customTag.addEventListener("blur", () => {
+    applyCustomTag(state);
   });
 
   window.addEventListener("popstate", () => {
