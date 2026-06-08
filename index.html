@@ -12,7 +12,13 @@
     <meta name="twitter:site" content="@AmaiOmikan" />
     <meta name="twitter:title" content="Nicoversary!" />
     <meta name="twitter:description" content="ニコニコ動画を投稿日で検索して，投稿◯周年の人気動画を探せるWebサービス" />
-    <meta name="twitter:image" content="https://kg9n3n8y.github.io/public/twitter_card.png" />
+    <meta name="twitter:image" content="" id="twitter-image" />
+    <script>
+      document.getElementById("twitter-image").content = new URL(
+        "./public/twitter_card.png",
+        window.location.href
+      ).href;
+    </script>
     <link rel="icon" href="./public/favicon.ico" />
     <link rel="stylesheet" href="./public/main.css" />
   </head>
@@ -55,6 +61,13 @@
               <option value="定期的に見たくなる動画">定期的に見たくなる動画</option>
               <option value="全ての元凶">全ての元凶</option>
             </select>
+            <input
+              type="text"
+              class="custom-tag"
+              id="custom-tag"
+              placeholder="またはタグを直接入力"
+              aria-label="カスタムタグ"
+            />
           </div>
         </div>
       </section>

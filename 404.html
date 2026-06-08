@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nicoversary!</title>
+    <script>
+      (function () {
+        var segments = window.location.pathname.split("/").filter(Boolean);
+        var yearIdx = -1;
+        for (var i = 0; i < segments.length; i += 1) {
+          if (/^\d{4}$/.test(segments[i])) {
+            yearIdx = i;
+            break;
+          }
+        }
+
+        if (yearIdx !== -1) {
+          var year = segments[yearIdx];
+          var month = segments[yearIdx + 1] || "1";
+          var day = segments[yearIdx + 2] || "1";
+          var tagParts = segments.slice(yearIdx + 3);
+          var params = new URLSearchParams();
+          params.set(
+            "date",
+            year +
+              "-" +
+              String(month).padStart(2, "0") +
+              "-" +
+              String(day).padStart(2, "0")
+          );
+          if (tagParts.length) {
+            params.set("tag", decodeURIComponent(tagParts.join("/")));
+          }
+          var base = yearIdx > 0 ? "/" + segments.slice(0, yearIdx).join("/") : "";
+          window.location.replace(base + "/?" + params.toString());
+          return;
+        }
+
+        if (segments.length > 0) {
+          var last = segments[segments.length - 1];
+          if (last !== "index.html" && last !== "404.html" && !/\.[a-z0-9]+$/i.test(last)) {
+            var params2 = new URLSearchParams();
+            params2.set("tag", decodeURIComponent(last));
+            var base2 = segments.length > 1 ? "/" + segments.slice(0, -1).join("/") : "";
+            window.location.replace(base2 + "/?" + params2.toString());
+            return;
+          }
+        }
+
+        var fallback = segments.length ? "/" + segments[0] + "/" : "/";
+        window.location.replace(fallback);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
