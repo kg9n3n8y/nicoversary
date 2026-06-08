@@ -13,7 +13,18 @@
 1. リポジトリ設定で Pages のソースを `main` ブランチ（もしくは任意の公開用ブランチ）の `/`（ルート）に設定します。
 2. デプロイ後に `https://<username>.github.io/<repository>/` にアクセスするとアプリが利用できます。
 
-ローカル確認はブラウザで `index.html` を開くだけで可能です（CORS 設定により一部ブラウザは `file://` を禁止するので，簡易サーバーを立てると確実です）。
+### API プロキシの設定（必須）
+
+ニコニコ動画 API はブラウザから直接呼び出すと CORS エラーになります。以下のいずれかで API プロキシを用意してください。
+
+1. **Cloudflare Workers（GitHub Pages 向け）**  
+   `worker/README.md` の手順でデプロイし、発行された URL を `index.html` の `nicoversary-api-proxy` meta タグに設定します。  
+   `CLOUDFLARE_API_TOKEN` をリポジトリ Secrets に登録すると、GitHub Actions から自動デプロイもできます。
+
+2. **Vercel**  
+   このリポジトリを Vercel にデプロイすると `api/proxy.js` が同一オリジンで動作します（meta タグの設定は不要）。
+
+ローカル開発は `worker/README.md` を参照してください。
 
 ## 参考イメージ
 
