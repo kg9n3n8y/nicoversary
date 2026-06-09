@@ -5,6 +5,7 @@ const API_ENDPOINT = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video
 const VIEW_COUNTER_MIN = 10000;
 const MIN_DATE = new Date(MIN_YEAR, 0, 1);
 const MAX_DATE = new Date(MAX_YEAR, 11, 31);
+const MAX_RESULTS = 100;
 let isInitialRender = true;
 
 const dom = {
@@ -89,12 +90,25 @@ function formatLabelDate(date) {
   return `投稿日：${month}月${day}日`;
 }
 
+function resolveProxyEndpoint() {
+  const configured = document.querySelector('meta[name="nicoversary-api-proxy"]')?.content?.trim();
+  if (configured) {
+    return configured;
+  }
+
+  const { hostname } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return `http://${hostname}:8787`;
+  }
+
+  return new URL("api/proxy", window.location.href).href;
+}
+
 function createJsonFilter(date) {
   const filters = [];
   for (let year = START_YEAR; year <= date.getFullYear(); year += 1) {
     const rangeStart = new Date(year, date.getMonth(), date.getDate());
     if (rangeStart.getMonth() !== date.getMonth() || rangeStart.getDate() !== date.getDate()) {
-      // 指定日が存在しない年（例: 2月29日）をスキップ
       continue;
     }
     const rangeEnd = new Date(rangeStart);
@@ -122,24 +136,63 @@ function buildSearchUrl(state) {
   params.set("fields", "contentId,title,startTime,thumbnailUrl,viewCounter,commentCounter");
   params.set("filters[viewCounter][gte]", String(VIEW_COUNTER_MIN));
   params.set("_sort", "-viewCounter");
-  params.set("_limit", "100");
+  params.set("_limit", String(MAX_RESULTS));
   params.set("_offset", "0");
   params.set("_context", "NicoversaryStatic");
-
   params.set("jsonFilter", createJsonFilter(state.date));
   params.set("q", tagQuery);
 
   return `${API_ENDPOINT}?${params.toString()}`;
 }
 
-async function fetchVideos(state) {
-  const url = buildSearchUrl(state);
-  const response = await fetch(url, { method: "GET" });
+async function fetchApiJson(apiUrl) {
+  const proxy = resolveProxyEndpoint();
+  const response = await fetch(proxy, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: apiUrl }),
+  });
+
   if (!response.ok) {
-    throw new Error(`API error (${response.status})`);
+    if (response.status === 404 || response.status === 405) {
+      throw new Error("PROXY_NOT_CONFIGURED");
+    }
+    throw new Error(`PROXY_HTTP_${response.status}`);
   }
-  const data = await response.json();
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("PROXY_INVALID_JSON");
+  }
+
+  if (data?.meta?.status !== 200) {
+    throw new Error(data?.meta?.errorMessage || `API_ERROR_${data?.meta?.status || "unknown"}`);
+  }
+
+  return data;
+}
+
+async function fetchVideos(state) {
+  const data = await fetchApiJson(buildSearchUrl(state));
   return Array.isArray(data.data) ? data.data : [];
+}
+
+function getErrorMessage(error) {
+  if (error?.message === "PROXY_NOT_CONFIGURED") {
+    return "APIプロキシが未設定です。worker/README.md の手順でプロキシをデプロイし、index.html の nicoversary-api-proxy を設定してください。";
+  }
+  if (error?.message === "PROXY_INVALID_JSON") {
+    return "APIプロキシから不正な応答が返されました。プロキシ URL の設定を確認してください。";
+  }
+  if (error?.message?.startsWith("PROXY_HTTP_")) {
+    return "APIプロキシとの通信に失敗しました。プロキシ URL の設定を確認してください。";
+  }
+  if (error?.message?.includes("Failed to fetch")) {
+    return "ネットワークエラーが発生しました。APIプロキシが起動しているか確認してください。";
+  }
+  return "データの取得中にエラーが発生しました。時間をおいて再度お試しください。";
 }
 
 function resetResults() {
@@ -285,7 +338,7 @@ async function refresh(state, { updateHistory = true } = {}) {
     renderVideos(state, videos);
   } catch (error) {
     resetResults();
-    dom.message.textContent = "データの取得中にエラーが発生しました。時間をおいて再度お試しください。";
+    dom.message.textContent = getErrorMessage(error);
     // eslint-disable-next-line no-console
     console.error(error);
   }
